@@ -1,0 +1,3 @@
+-keep class android.app.Notification$ProgressStyle { *; }
+-keep class android.app.Notification$ProgressStyle$Segment { *; }
+-keep class android.app.Notification$ProgressStyle$Point { *; }

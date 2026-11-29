@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ScoreBar Pro</string>
+    <string name="listener_service_name">ScoreBar 365Scores Bridge</string>
+</resources>

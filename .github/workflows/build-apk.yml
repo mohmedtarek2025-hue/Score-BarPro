@@ -1,0 +1,74 @@
+name: Build ScoreBar Pro APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install Android SDK 36 Platform & Build Tools
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Generate Release Signing Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore scorebar-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias scorebar \
+            -storepass scorebar123 \
+            -keypass scorebar123 \
+            -dname "CN=ScoreBarPro, OU=Dev, O=ScoreBar, L=Giza, S=Giza, C=EG"
+
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/scorebar-release.jks
+          KEYSTORE_PASSWORD: scorebar123
+          KEY_ALIAS: scorebar
+          KEY_PASSWORD: scorebar123
+        run: gradle assembleRelease --stacktrace
+
+      - name: Rename Final APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk ScoreBarPro-v1.0.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScoreBarPro-v1.0.0-APK
+          path: ScoreBarPro-v1.0.0.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: ScoreBar Pro v1.0.0 (Build #${{ github.run_number }})
+          body: |
+            ## ScoreBar Pro v1.0.0
+            - جسر مباشر بين **365Scores** وشريط **Samsung Now Bar** على Android 16 / 17.
+            - شريط تقدم حي بألوان الناديين ونقاط الأهداف والبطاقات الحمراء.
+            - تأثير احتفال الهدف داخل الكبسولة + Edge Glow على حواف الشاشة.
+            - فلترة ذكية لإشعارات الأخبار + تايمر دقيقة تلقائي + مختبر محاكاة مدمج.
+          files: ScoreBarPro-v1.0.0.apk
